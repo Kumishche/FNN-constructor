@@ -73,12 +73,20 @@ class MSELoss:
 
 
 
-# class MAELoss:
-#     def forward(self, prediction, target):
-#         return np.mean(abs(prediction - target))
+class MAELoss:
+    def __init__(self):
+        self.prediction = None
+        self.target = None
+        self._loss = None
 
-#     def backward(self, prediction, target):
-#         return np.sign(prediction - target)
+    def __call__(self, prediction, target):
+        self.prediction = prediction
+        self.target = target
+        self.loss = np.mean(abs(prediction - target))
+        return self
+
+    def backward(self):
+        return np.sign(self.prediction - self.target)
 
 
 
