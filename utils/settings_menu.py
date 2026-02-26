@@ -43,7 +43,7 @@ def _save_settings(settings):
         with open(settings_path, 'w', encoding='utf-8') as f:
             json.dump(settings, f, indent=2, ensure_ascii=False)
         return True
-    except Exception as e:
+    except Exception:
         # print(f"Ошибка при сохранении настроек: {e}")
         return False
 
