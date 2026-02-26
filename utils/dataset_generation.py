@@ -2,27 +2,26 @@ import numpy as np
 
 
 def generate_dataset(
+    features=3,
     n_samples=1000,
     test_ratio=0.2,
     noise_std=0.0,
-    seed=42
+    seed=52
 ):
     """
     Генерация датасета:
-    y = 3*x1 + 2*(x2)^2 - (x3)^3
+    y = n*x_1 - (n-1)*(x_2)^2 + (n-2)*(x_3)^3 - ... + 1*(x_n)^n
     """
 
-    np.random.seed(seed)
+    # np.random.seed(seed)
 
     # Генерация признаков
-    X = np.random.uniform(-2, 2, size=(n_samples, 3))
-
-    x1 = X[:, 0]
-    x2 = X[:, 1]
-    x3 = X[:, 2]
-
-    # Истинная функция
-    y = 3 * x1 + 2 * (x2 ** 2) - (x3 ** 3)
+    X = np.random.uniform(-2, 2, size=(n_samples, features))
+    y = 0
+    
+    for i in range(features):
+        y += (features-i)*(X[:, i]**(i+1))
+        
 
     # Добавление шума (опционально)
     if noise_std > 0:

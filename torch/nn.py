@@ -44,11 +44,11 @@ class Linear:
 
         return grad_output @ self.weights
 
-    # def parameters(self):
-    #     return [
-    #         (self.weights, self.grad_w),
-    #         (self.bias, self.grad_b)
-    #     ]
+    def parameters(self):
+        return [
+            (self.weights, self.grad_w),
+            (self.bias, self.grad_b)
+        ]
     
 
 
