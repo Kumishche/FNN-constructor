@@ -1,42 +1,21 @@
-import numpy as np
+# import numpy as np
 
 class SGD:
-    # def __init__(self, parameters, lr=0.01, momentum=0.0):
-    #     self.parameters = parameters
-    #     self.lr = lr
-    #     self.momentum = momentum
-    #     self.velocity = [np.zeros_like(param) for param, _ in parameters]
-
     def __init__(self, model, lr=0.01):
         self.model = model
-        self.parameters = model.parameters()
         self.lr = lr
-        # self.velocity = [np.zeros_like(param) for param, _ in model.parameters()]
 
-    def step(self, model):
-        for i, (param, grad) in enumerate(self.parameters):
-            # self.velocity[i] = self.momentum * self.velocity[i] - self.lr * grad
-            param -= self.lr * grad
-            # if i % 2 == 0:
-            #     # print(param.shape)
-            #     # print(self.model.layers[i//2].weights.shape)
-            #     self.model.layers[i//2].weights = param
-
-            # else:
-            #     self.model.layers[i//2].bias = param
-        k = 0
-        for i in range(len(model.layers)):
-            if hasattr(model.layers[i], "parameters"):
-                model.layers[i].weights = self.parameters[k][0]
-                model.layers[i].bias = self.parameters[k+1][0]
-                k += 2
-                
-
-        # self.model._update_params(self.parameters)
+    def step(self):
+        for i in range(len(self.model.layers)):
+            if hasattr(self.model.layers[i], "parameters"):
+                self.model.layers[i].weights -= self.lr*self.model.layers[i].grad_w
+                self.model.layers[i].bias -= self.lr*self.model.layers[i].grad_b         
 
     def zero_grad(self):
-        for _, grad in self.parameters:
-            grad.fill(0)
+        for i in range(len(self.model.layers)):
+            if hasattr(self.model.layers[i], "parameters"):
+                self.model.layers[i].grad_w = 0
+                self.model.layers[i].grad_b = 0   
 
 
 # class AdamW:

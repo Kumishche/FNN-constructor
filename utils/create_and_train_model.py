@@ -31,8 +31,6 @@ def createAndTrainModel():
         noise_std=0.01
     )
 
-    lr = 0.01
-
     for epoch in range(250):
         y_pred = model(X_train)
 
@@ -42,12 +40,7 @@ def createAndTrainModel():
     
         optimizer.zero_grad()
         model.backward(loss.backward())
-        # optimizer.step(model)
-
-        for i in range(len(model.layers)):
-            if hasattr(model.layers[i], "parameters"):
-                model.layers[i].weights -= lr*model.layers[i].grad_w
-                model.layers[i].bias -= lr*model.layers[i].grad_b
+        optimizer.step()
 
         if epoch % 10 == 0:
             print(model.parameters()[0][0][0])

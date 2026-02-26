@@ -34,28 +34,21 @@ class Linear:
         self.grad_b = np.zeros_like(self.bias)
 
     def forward(self, x):
-        # x: (batch_size, in_features)
         self.input = x
         self.z = x @ self.weights.T + self.bias
         return self.z
 
     def backward(self, grad_output):
-        # grad_output: (batch_size, out_features)
-
-        # dL/dW
         self.grad_w = grad_output.T @ self.input
-
-        # dL/db
         self.grad_b = np.sum(grad_output, axis=0, keepdims=True)
 
-        # dL/dX
         return grad_output @ self.weights
 
-    def parameters(self):
-        return [
-            (self.weights, self.grad_w),
-            (self.bias, self.grad_b)
-        ]
+    # def parameters(self):
+    #     return [
+    #         (self.weights, self.grad_w),
+    #         (self.bias, self.grad_b)
+    #     ]
     
 
 
