@@ -1,13 +1,18 @@
-import numpy as np
-import random as rnd
 import os
 
-from utils.settings_menu import changeSettings
+from utils.settings_menu import changeSettings, load_settings
 from utils.use_model import useModel
 from utils.create_and_train_model import createAndTrainModel
 
 
 def main():
+
+    settings = load_settings()
+    if settings:
+        bg_color = settings.get('bg_color', '0')
+        text_color = settings.get('text_color', '7')
+        os.system(f'color {bg_color}{text_color}')
+
     while (True):
         print("Консольное приложение")
         print("для работы с нейронными сетями")
