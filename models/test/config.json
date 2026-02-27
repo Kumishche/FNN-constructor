@@ -1,0 +1,13 @@
+{
+  "input_layer": 4,
+  "hidden_layers": [
+    16,
+    64,
+    256,
+    256,
+    32
+  ],
+  "output_layer": 1,
+  "activation": "relu",
+  "seed": 1
+}

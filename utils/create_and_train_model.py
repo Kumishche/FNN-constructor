@@ -2,7 +2,6 @@ import torch
 import json
 import os
 import numpy as np
-# from pathlib import Path
 
 from .dataset_generation import generate_dataset
 from .settings_menu import load_settings
@@ -94,12 +93,14 @@ def createAndTrainModel():
 
     X_train, y_train, X_test, y_test = generate_dataset(
         features=input_size,
-        n_samples=1000,
+        n_samples=50000,
         test_ratio=0.2,
-        noise_std=0.01
+        noise_std=0.001
     )
 
     print('-'*20)
+    print()
+
     print('Выберите функцию стоимости: ')
     print('1 - MSE')
     print('2 - MAE')
@@ -124,7 +125,7 @@ def createAndTrainModel():
     while (True):
         match input():
             case '1':
-                optimizer = torch.optim.SGD(model, lr=0.001)
+                optimizer = torch.optim.SGD(model, lr=0.01)
                 break
             case '2':
                 return
@@ -156,14 +157,6 @@ def createAndTrainModel():
     print()
     print('='*40)
     input('Модель обучена!')
-
-    print()
-    x = [[0, 0, 0],
-         [1, 1, 1],
-         [2, 2, 2]
-    ]
-    y = model(x)
-    print(y)
     print('='*40)
 
 
@@ -198,10 +191,6 @@ def createAndTrainModel():
 
 
 def _save_weights(model, path):
-    """
-    Сохраняет веса модели в .npz
-    """
-
     weights_dict = {}
 
     layer_idx = 0

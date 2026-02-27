@@ -24,8 +24,8 @@ class Sequential:
 
 class Linear:
     def __init__(self, in_features, out_features):
-        self.weights = np.random.randn(out_features, in_features)
-        self.bias = np.zeros((1, out_features))
+        self.weights = np.random.randn(out_features, in_features) * np.sqrt(2 / in_features)
+        self.bias = np.zeros((1, out_features)) * np.sqrt(2 / in_features)
 
         self.input = None
         self.z = None
@@ -39,8 +39,9 @@ class Linear:
         return self.z
 
     def backward(self, grad_output):
-        self.grad_w = grad_output.T @ self.input
-        self.grad_b = np.sum(grad_output, axis=0, keepdims=True)
+        batch_size = self.input.shape[0]
+        self.grad_w = grad_output.T @ self.input / batch_size
+        self.grad_b = np.sum(grad_output, axis=0, keepdims=True) / batch_size
 
         return grad_output @ self.weights
 

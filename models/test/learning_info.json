@@ -1,0 +1,7 @@
+{
+  "epoch": 100,
+  "optimizer": "SGD",
+  "lr": 0.01,
+  "loss": "MSELoss",
+  "test": 2.1308715551878223
+}
