@@ -1,4 +1,5 @@
-# import numpy as np
+import numpy as np
+
 
 class SGD:
     def __init__(self, model, lr=0.01):
@@ -18,42 +19,54 @@ class SGD:
                 self.model.layers[i].grad_b = 0   
 
 
-# class AdamW:
-#     def __init__(self,
-#                  parameters,
-#                  lr=0.001,
-#                  beta1=0.9,
-#                  beta2=0.999,
-#                  epsilon=1e-8,
-#                  weight_decay=0.01):
+class AdamW:
+    def __init__(self, model, lr=0.001, beta1=0.9, beta2=0.999, epsilon=1e-8, weight_decay=0.01):
+        self.model = model
+        self.lr = lr
+        self.beta1 = beta1
+        self.beta2 = beta2
+        self.epsilon = epsilon
+        self.weight_decay = weight_decay
 
-#         self.parameters = parameters
-#         self.lr = lr
-#         self.beta1 = beta1
-#         self.beta2 = beta2
-#         self.epsilon = epsilon
-#         self.weight_decay = weight_decay
+        self.t = 0
+        self._state = {}
 
-#         self.m = [np.zeros_like(param) for param, _ in parameters]
-#         self.v = [np.zeros_like(param) for param, _ in parameters]
+        for layer in self.model.layers:
+            if hasattr(layer, "parameters"):
+                self._state[id(layer)] = {
+                    'm_w': np.zeros_like(layer.weights),
+                    'v_w': np.zeros_like(layer.weights),
+                    'm_b': np.zeros_like(layer.bias),
+                    'v_b': np.zeros_like(layer.bias),
+                }
 
-#         self.t = 0 
+    def step(self):
+        self.t += 1
 
-#     def step(self):
-#         self.t += 1
+        for layer in self.model.layers:
+            if not hasattr(layer, "parameters"):
+                continue
 
-#         for i, (param, grad) in enumerate(self.parameters):
+            state = self._state[id(layer)]
 
-#             self.m[i] = self.beta1 * self.m[i] + (1 - self.beta1) * grad
-#             self.v[i] = self.beta2 * self.v[i] + (1 - self.beta2) * (grad ** 2)
+            grad_w = layer.grad_w
+            grad_b = layer.grad_b
 
-#             m_hat = self.m[i] / (1 - self.beta1 ** self.t)
-#             v_hat = self.v[i] / (1 - self.beta2 ** self.t)
+            state['m_w'] = self.beta1 * state['m_w'] + (1 - self.beta1) * grad_w
+            state['v_w'] = self.beta2 * state['v_w'] + (1 - self.beta2) * (grad_w ** 2)
+            state['m_b'] = self.beta1 * state['m_b'] + (1 - self.beta1) * grad_b
+            state['v_b'] = self.beta2 * state['v_b'] + (1 - self.beta2) * (grad_b ** 2)
 
-#             adam_update = m_hat / (np.sqrt(v_hat) + self.epsilon)
+            m_w_hat = state['m_w'] / (1 - self.beta1 ** self.t)
+            v_w_hat = state['v_w'] / (1 - self.beta2 ** self.t)
+            m_b_hat = state['m_b'] / (1 - self.beta1 ** self.t)
+            v_b_hat = state['v_b'] / (1 - self.beta2 ** self.t)
 
-#             param -= self.lr * (adam_update + self.weight_decay * param)
+            layer.weights -= self.lr * (m_w_hat / (np.sqrt(v_w_hat) + self.epsilon) + self.weight_decay * layer.weights)
+            layer.bias -= self.lr * (m_b_hat / (np.sqrt(v_b_hat) + self.epsilon) + self.weight_decay * layer.bias)
 
-#     def zero_grad(self):
-#         for _, grad in self.parameters:
-#             grad.fill(0)
+    def zero_grad(self):
+        for layer in self.model.layers:
+            if hasattr(layer, "parameters"):
+                layer.grad_w = 0
+                layer.grad_b = 0

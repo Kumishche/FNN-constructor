@@ -1,1 +1,1 @@
-from . import nn, optim, trainer
+from . import nn, optim

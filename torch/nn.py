@@ -83,8 +83,11 @@ class MAELoss:
     def __call__(self, prediction, target):
         self.prediction = prediction
         self.target = target
-        self.loss = np.mean(abs(prediction - target))
+        self._loss = np.mean(abs(prediction - target))
         return self
+
+    def item(self):
+        return float(self._loss)
 
     def backward(self):
         return np.sign(self.prediction - self.target)

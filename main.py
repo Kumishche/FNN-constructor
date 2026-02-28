@@ -1,5 +1,6 @@
 import os
 
+from utils.input_handlers import prompt_choice
 from utils.settings_menu import changeSettings, load_settings
 from utils.use_model import useModel
 from utils.create_and_train_model import createAndTrainModel
@@ -24,7 +25,7 @@ def main():
         print('3 - Настройки')
         print('4 - Выйти')
 
-        response = input()
+        response = prompt_choice('', {'1', '2', '3', '4'})
         match response:
             case '1':
                 useModel()

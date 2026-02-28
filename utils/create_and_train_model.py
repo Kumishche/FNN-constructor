@@ -4,37 +4,44 @@ import os
 import numpy as np
 
 from .dataset_generation import generate_dataset
+from .input_handlers import (
+    prompt_choice,
+    prompt_int,
+    prompt_int_list,
+    prompt_non_empty,
+    prompt_optional_int,
+    prompt_pause,
+)
 from .settings_menu import load_settings
 
 def createAndTrainModel():
     print('-'*20)
-    input_size = int(input("input size: "))
-    hidden_layers = list(map(int, input('hidden layers (через пробел): ').split()))
-    output_size = int(input('output size: '))
-    print('activation (1 - relu, 2 - sigmoid): ')
-    while (True):
-        activation = input()
-        if activation == '1' or activation == '2':
-            break
-        print('Некорректный ввод, повторите: ')
-        
-    seed = input('seed (Enter, чтобы пропустить): ')
+    input_size = prompt_int('input size: ', min_value=1)
+    hidden_layers = prompt_int_list('hidden layers (через пробел): ')
+    output_size = prompt_int('output size: ', min_value=1)
+    activation_choice = prompt_choice(
+        'activation (1 - relu, 2 - sigmoid): ',
+        {'1': 'relu', '2': 'sigmoid'}
+    )
+    activation_name = {'1': 'relu', '2': 'sigmoid'}[activation_choice]
+
+    seed = prompt_optional_int('seed (Enter, чтобы пропустить): ')
     print('-'*20)
     print()
 
     layers = []
     prev_size = input_size
 
-    if seed:
-        np.random.seed(int(seed))
+    if seed is not None:
+        np.random.seed(seed)
     else:
         np.random.seed(52)
     
     for hidden_size in hidden_layers:
         layers.append(torch.nn.Linear(prev_size, hidden_size))
-        if activation == 'relu':
+        if activation_name == 'relu':
             layers.append(torch.nn.ReLU())
-        elif activation == 'sigmoid':
+        elif activation_name == 'sigmoid':
             layers.append(torch.nn.Sigmoid())
         prev_size = hidden_size
     
@@ -47,19 +54,14 @@ def createAndTrainModel():
     print('*'*40)
 
     print()
-    print('Укажите название модели: ')
-    while (True):
-        name = input()
-        if name != '':
-            break
-        print('Некорретный ввод, повторите: ')
+    name = prompt_non_empty('Укажите название модели: ')
 
     config = {
         'input_layer': input_size,
         'hidden_layers': hidden_layers,
         'output_layer': output_size,
-        'activation': {'1': 'relu', '2': 'sigmoid'}[activation],
-        'seed': int(seed) if seed else None
+        'activation': activation_name,
+        'seed': seed
     }
     settings = load_settings()
     if not settings:
@@ -82,14 +84,8 @@ def createAndTrainModel():
     print('Хотите сразу обучить модель?')
     print('1 - Да')
     print('2 - Нет')
-    while (True):
-        match input():
-            case '1':
-                break
-            case '2':
-                return
-            case _:
-                print('Неверный ввод, повторите попытку')
+    if prompt_choice('', {'1', '2'}, 'Неверный ввод, повторите попытку') == '2':
+        return
 
     X_train, y_train, X_test, y_test = generate_dataset(
         features=input_size,
@@ -104,17 +100,11 @@ def createAndTrainModel():
     print('Выберите функцию стоимости: ')
     print('1 - MSE')
     print('2 - MAE')
-
-    while (True):
-        loss_func = input().lower()
-        if loss_func == '2':
-            loss_fn = torch.nn.MAELoss()
-            break
-        elif loss_func == '1':
-            loss_fn = torch.nn.MSELoss()
-            break
-        else:
-            print("Неверный ввод, повторите: ")
+    loss_func = prompt_choice('', {'1', '2'}, 'Неверный ввод, повторите: ')
+    if loss_func == '2':
+        loss_fn = torch.nn.MAELoss()
+    else:
+        loss_fn = torch.nn.MSELoss()
         
     print('-'*20)
     print()
@@ -122,25 +112,15 @@ def createAndTrainModel():
     print('Выберите оптимизатор: ')
     print('1 - SGD')
     print('2 - AdamW')
-    while (True):
-        match input():
-            case '1':
-                optimizer = torch.optim.SGD(model, lr=0.01)
-                break
-            case '2':
-                return
-            case _:
-                print('Некорректный ввод, повторите: ')
+    optimizer_choice = prompt_choice('', {'1', '2'})
+    if optimizer_choice == '1':
+        optimizer = torch.optim.SGD(model, lr=0.001)
+    else:
+        optimizer = torch.optim.AdamW(model, lr=0.001)
     
 
     print('Выберите количество эпох: ')
-    num_epoch = 100
-    while (True):
-        num_epoch = int(input())
-        if num_epoch <= 0 or num_epoch > 1000:
-            print('Некорректный ввод, повторите: ')
-            continue
-        break
+    num_epoch = prompt_int('', min_value=1, max_value=1000)
 
     for epoch in range(num_epoch):
         y_pred = model(X_train)
@@ -156,7 +136,7 @@ def createAndTrainModel():
 
     print()
     print('='*40)
-    input('Модель обучена!')
+    prompt_pause('Модель обучена!')
     print('='*40)
 
 
@@ -185,7 +165,7 @@ def createAndTrainModel():
     print()
 
     print('-'*20)
-    input('Нажмите любую клавишу для выхода')
+    prompt_pause('Нажмите любую клавишу для выхода')
     return
 
 

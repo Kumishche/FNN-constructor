@@ -1,5 +1,6 @@
 import os
 import json
+from .input_handlers import prompt_choice, prompt_pause, prompt_text
 
 def changeSettings():
     while (True):
@@ -15,7 +16,7 @@ def changeSettings():
         print('-'*20)
         print('4 - Вернуться в главное меню')
 
-        match input():
+        match prompt_choice('', {'1', '2', '3', '4'}):
             case '1':
                 _changePath()
             case '2':
@@ -52,11 +53,11 @@ def _changePath():
         settings = load_settings()
         if settings is None:
             print("Ошибка: не удалось загрузить settings.json")
-            input("Нажмите любую клавишу для выхода")
+            prompt_pause("Нажмите любую клавишу для выхода")
             return
         
         print(f"Текущий путь сохранения моделей: {settings.get('path', './models')}")
-        new_path = input("Введите новый путь (или нажмите Enter для отмены): ").strip()
+        new_path = prompt_text("Введите новый путь (или нажмите Enter для отмены): ")
         
         if new_path:
             settings['path'] = new_path
@@ -64,27 +65,27 @@ def _changePath():
                 print("Путь успешно изменен")
             else:
                 print("Ошибка при сохранении пути")
-        input("Нажмите любую клавишу для продолжения")
+        prompt_pause("Нажмите любую клавишу для продолжения")
     except Exception as e:
         print(f"Ошибка: {e}")
-        input("Нажмите любую клавишу для выхода")
+        prompt_pause("Нажмите любую клавишу для выхода")
 
 def _changeTextColor():
     if os.name != 'nt':
         print("Смена цвета текста не поддерживается на этой ОС")
-        input("Нажмите любую клавишу для выхода в главное меню")
+        prompt_pause("Нажмите любую клавишу для выхода в главное меню")
         return
     
     settings = load_settings()
     if settings is None:
         print("Ошибка: не удалось загрузить settings.json")
-        input("Нажмите любую клавишу для выхода")
+        prompt_pause("Нажмите любую клавишу для выхода")
         return
     
     bg_color = settings.get('bg_color', '0')
     if bg_color not in "01234567":
         print("Ошибка: неверный цвет фона в settings.json")
-        input("Нажмите любую клавишу для выхода")
+        prompt_pause("Нажмите любую клавишу для выхода")
         return
     
     while True:
@@ -92,19 +93,19 @@ def _changeTextColor():
         print("Коды цветов: 0-Черный, 1-Синий, 2-Зеленый, 3-Голубой")
         print("             4-Красный, 5-Фиолетовый, 6-Желтый, 7-Белый")
         
-        color = input("Введите код цвета текста (0-7) или нажмите Enter для выхода: ")
+        color = prompt_text("Введите код цвета текста (0-7) или нажмите Enter для выхода: ")
         
         if not color:
             return
         
         if color not in "01234567":
             print("Неверный код цвета")
-            input("Нажмите любую клавишу для продолжения")
+            prompt_pause("Нажмите любую клавишу для продолжения")
             continue
         
         if color == bg_color:
             print('Выбранный цвет совпадает с цветом фона')
-            input("Нажмите любую клавишу для продолжения")
+            prompt_pause("Нажмите любую клавишу для продолжения")
             continue
         
         os.system(f'color {bg_color}{color}')
@@ -112,29 +113,29 @@ def _changeTextColor():
         
         if _save_settings(settings):
             print("Цвет текста успешно изменен")
-            input("Нажмите любую клавишу для выхода")
+            prompt_pause("Нажмите любую клавишу для выхода")
             return
         else:
             print("Ошибка при сохранении цвета")
-            input("Нажмите любую клавишу для выхода")
+            prompt_pause("Нажмите любую клавишу для выхода")
             return
 
 def _changeBackgroundColor():
     if os.name != 'nt':
         print("Смена цвета консоли не поддерживается на этой ОС")
-        input("Нажмите любую клавишу для выхода в главное меню")
+        prompt_pause("Нажмите любую клавишу для выхода в главное меню")
         return
     
     settings = load_settings()
     if settings is None:
         print("Ошибка: не удалось загрузить settings.json")
-        input("Нажмите любую клавишу для выхода")
+        prompt_pause("Нажмите любую клавишу для выхода")
         return
     
     text_color = settings.get('text_color', '7')
     if text_color not in "01234567":
         print("Ошибка: неверный цвет текста в settings.json")
-        input("Нажмите любую клавишу для выхода")
+        prompt_pause("Нажмите любую клавишу для выхода")
         return
     
     while True:
@@ -142,19 +143,19 @@ def _changeBackgroundColor():
         print("Коды цветов: 0-Черный, 1-Синий, 2-Зеленый, 3-Голубой")
         print("             4-Красный, 5-Фиолетовый, 6-Желтый, 7-Белый")
         
-        color = input("Введите код цвета фона (0-7) или нажмите Enter для выхода: ")
+        color = prompt_text("Введите код цвета фона (0-7) или нажмите Enter для выхода: ")
         
         if not color:
             return
         
         if color not in "01234567":
             print("Неверный код цвета")
-            input("Нажмите любую клавишу для продолжения")
+            prompt_pause("Нажмите любую клавишу для продолжения")
             continue
         
         if color == text_color:
             print('Выбранный цвет совпадает с цветом текста')
-            input("Нажмите любую клавишу для продолжения")
+            prompt_pause("Нажмите любую клавишу для продолжения")
             continue
         
         os.system(f'color {color}{text_color}')
@@ -162,11 +163,11 @@ def _changeBackgroundColor():
         
         if _save_settings(settings):
             print("Цвет фона успешно изменен")
-            input("Нажмите любую клавишу для выхода")
+            prompt_pause("Нажмите любую клавишу для выхода")
             return
         else:
             print("Ошибка при сохранении цвета")
-            input("Нажмите любую клавишу для выхода")
+            prompt_pause("Нажмите любую клавишу для выхода")
             return
         
 
