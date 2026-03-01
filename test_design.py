@@ -1,14 +1,3 @@
-"""
-Реализация тестов, спроектированных в report_test_design_v2.txt
-
-Демонстрируемый функционал:
-  Assertions (6):  ==, isinstance, in, is None, len, np.testing.assert_array_equal
-  Assumptions (2): pytest.importorskip, pytest.mark.skipif
-  Mocking (3):     patch + side_effect, patch + return_value, MagicMock + assert_called
-  Parameterized:   @pytest.mark.parametrize
-  Matchers (4):    equal_to, has_length, greater_than, instance_of  (PyHamcrest)
-"""
-
 import os
 import json
 import pytest
@@ -22,19 +11,14 @@ from utils.input_handlers import (
     prompt_int_list,
     prompt_choice,
 )
-# from utils.dataset_generation import generate_dataset
-from torch.nn import Linear, Sequential, ReLU, Sigmoid, MSELoss, MAELoss
-from torch.optim import SGD, AdamW
+from torch.nn import Linear, Sequential, MSELoss
+from torch.optim import SGD
 
 
-# ── Assumption 1: PyHamcrest (аналог Hamcrest в JUnit5) ──────────
 hamcrest = pytest.importorskip(
     "hamcrest", reason="PyHamcrest is required for matcher-based assertions"
 )
 
-# ================================================================
-#  Вспомогательные утилиты
-# ================================================================
 
 def _small_dataset(features):
     """Генерирует небольшой набор данных для ускорения тестов."""
@@ -47,63 +31,55 @@ def _small_dataset(features):
 
 
 # ================================================================
-#  1. РАЗБИЕНИЕ НА КЛАССЫ ЭКВИВАЛЕНТНОСТИ  (Equivalence Partitioning)
+#  1. РАЗБИЕНИЕ НА КЛАССЫ ЭКВИВАЛЕНТНОСТИ 
 # ================================================================
 
 class TestEquivalencePartitioning:
-    """Тесты TC-EP-01 .. TC-EP-11"""
-
-    # ── prompt_int: допустимый класс EP-IN-1 ─────────────────────
+    # ── prompt_int: допустимый класс EP-IN-1
     @pytest.mark.parametrize("raw,expected", [
         ("50", 50), ("1", 1), ("999", 999),
     ], ids=["mid", "low", "high"])
     def test_prompt_int_valid(self, raw, expected):
-        """TC-EP-01: EP-IN-1, EP-OUT-1, EP-PROC-1, EP-PROC-5"""
         with patch('builtins.input', return_value=raw):
             result = prompt_int('', min_value=1, max_value=1000)
-        assert result == expected                        # assertion 1: ==
-        assert isinstance(result, int)                   # assertion 2: isinstance
-        assert_that(result, instance_of(int))            # matcher 1: instance_of
+        assert result == expected                       
+        assert isinstance(result, int)                  
+        assert_that(result, instance_of(int))            
 
-    # ── prompt_int: недопустимые классы EP-IN-2..6 ───────────────
+    # ── prompt_int: недопустимые классы EP-IN-2..6
     @pytest.mark.parametrize("bad", [
         "0", "1500", "abc", "", "3.14",
     ], ids=["TC-EP-02_below", "TC-EP-03_above",
             "TC-EP-04_text", "TC-EP-05_empty", "TC-EP-06_float"])
     def test_prompt_int_invalid(self, bad, capsys):
-        """TC-EP-02..06: EP-IN-2..6, EP-OUT-2, EP-PROC-2..4"""
-        with patch('builtins.input', side_effect=[bad, "50"]):        # mock 1: side_effect
+        with patch('builtins.input', side_effect=[bad, "50"]):        
             result = prompt_int('', min_value=1, max_value=1000)
         assert result == 50
-        assert 'Некорректный ввод' in capsys.readouterr().out       # assertion 3: in
+        assert 'Некорректный ввод' in capsys.readouterr().out
 
-    # ── prompt_int_list: допустимый класс ─────────────────────────
+    # ── prompt_int_list: допустимый класс
     def test_prompt_int_list_valid(self):
-        """TC-EP-07: EP-IN-7/8, EP-OUT-3"""
         with patch('builtins.input', return_value="16 32 64"):
             result = prompt_int_list('')
         assert result == [16, 32, 64]
-        assert_that(result, has_length(3))               # matcher 2: has_length
+        assert_that(result, has_length(3))        
 
     # ── prompt_int_list: недопустимые классы ──────────────────────
     @pytest.mark.parametrize("bad", ["", "16 abc", "   "],
                              ids=["TC-EP-08", "TC-EP-09a", "TC-EP-09b"])
     def test_prompt_int_list_invalid(self, bad, capsys):
-        """TC-EP-08/09: EP-IN-9..11, EP-OUT-4"""
         with patch('builtins.input', side_effect=[bad, "16"]):
             result = prompt_int_list('')
-        assert_that(result, equal_to([16]))              # matcher 3: equal_to
-        assert len(capsys.readouterr().out) > 0          # assertion 4: len
+        assert_that(result, equal_to([16]))             
+        assert 'Некорректный ввод, повторите' in capsys.readouterr().out
 
-    # ── prompt_choice: допустимый + недопустимый ──────────────────
+    # ── prompt_choice: допустимый + недопустимый
     def test_prompt_choice_valid(self):
-        """TC-EP-10: EP-IN-12, EP-OUT-5"""
         with patch('builtins.input', return_value="2"):
             result = prompt_choice('', {'1', '2', '3', '4'})
         assert_that(result, equal_to("2"))
 
     def test_prompt_choice_invalid(self, capsys):
-        """TC-EP-11: EP-IN-13/14, EP-OUT-6"""
         with patch('builtins.input', side_effect=["5", "3"]):
             result = prompt_choice('', {'1', '2', '3', '4'})
         assert result == "3"
@@ -111,13 +87,11 @@ class TestEquivalencePartitioning:
 
 
 # ================================================================
-#  2. АНАЛИЗ ГРАНИЧНЫХ ЗНАЧЕНИЙ  (Boundary Value Analysis)
+#  2. АНАЛИЗ ГРАНИЧНЫХ ЗНАЧЕНИЙ 
 # ================================================================
 
 class TestBoundaryValueAnalysis:
-    """Тесты TC-BVA-01 .. TC-BVA-13"""
-
-    # ── prompt_int(min=1, max=1000): граничные значения ───────────
+    # ── prompt_int(min=1, max=1000): граничные значения
     @pytest.mark.parametrize("raw,expected,valid", [
         ("0",    None, False),    # TC-BVA-01: BVA-IN-1
         ("1",    1,    True),     # TC-BVA-02: BVA-IN-2
@@ -128,7 +102,6 @@ class TestBoundaryValueAnalysis:
     ], ids=["BVA-01_below", "BVA-02_low", "BVA-03_low+1",
             "BVA-04_high-1", "BVA-05_high", "BVA-06_above"])
     def test_epoch_boundary(self, raw, expected, valid, capsys):
-        """TC-BVA-01..06: BVA-IN-1..6, BVA-PROC-1/2"""
         if valid:
             with patch('builtins.input', return_value=raw):
                 r = prompt_int('', min_value=1, max_value=1000)
@@ -138,9 +111,9 @@ class TestBoundaryValueAnalysis:
             with patch('builtins.input', side_effect=[raw, "500"]):
                 r = prompt_int('', min_value=1, max_value=1000)
             assert r == 500
-            assert len(capsys.readouterr().out) > 0
+            assert 'Некорректный ввод, повторите' in capsys.readouterr().out
 
-    # ── prompt_int(min=1, max=3): выбор номера модели ─────────────
+    # ── prompt_int(min=1, max=3): выбор номера модели
     @pytest.mark.parametrize("raw,expected,valid", [
         ("0", None, False),   # TC-BVA-07
         ("1", 1,    True),    # TC-BVA-08
@@ -157,7 +130,7 @@ class TestBoundaryValueAnalysis:
             with patch('builtins.input', side_effect=[raw, "2"]):
                 assert prompt_int('', min_value=1, max_value=3) == 2
 
-    # ── prompt_int_list(exact_length=4): граница длины ────────────
+    # ── prompt_int_list(exact_length=4): граница длины
     @pytest.mark.parametrize("raw,valid", [
         ("1 2 3",     False),   # TC-BVA-11
         ("1 2 3 4",   True),    # TC-BVA-12
@@ -176,29 +149,23 @@ class TestBoundaryValueAnalysis:
 
 
 # ================================================================
-#  3. ТЕСТИРОВАНИЕ ВЕТВЕЙ  (Branch Testing)
+#  3. ТЕСТИРОВАНИЕ ВЕТВЕЙ
 # ================================================================
 
 class TestBranchTesting:
-    """Тесты TC-BR-01 .. TC-BR-08"""
-
-    # ── Assumption 2: Windows для тестов цвета консоли ────────────
+    # ── Assumption 2: Windows для тестов цвета консоли
     @pytest.mark.skipif(
         os.name != 'nt',
         reason="Console colour tests require Windows (os.name == 'nt')"
     )
     def test_windows_platform_assumption(self):
-        """Assumption: платформа Windows"""
         assert os.name == 'nt'
 
-    # ── createAndTrainModel ──────────────────────────────────────
-
+    # ── createAndTrainModel
     def test_br01_relu_sgd_mse_seed(self, tmp_path):
-        """TC-BR-01: BR-01,03,05,08,10,12,13,15
-        relu + SGD + MSE + seed задан"""
-        inputs = ["3", "16 32", "1", "1", "42", "br01",
-                  "1", "1", "1", "2", "", ""]
-        # mock 3: MagicMock + assert_called_once_with
+        """relu + SGD + MSE + seed задан"""
+        inputs = ["3", "16 32", "1", "1", "52", "test1",
+                  "1", "1", "1", "1", "", ""]
         mock_gen = MagicMock(return_value=_small_dataset(3))
 
         with patch('builtins.input', side_effect=inputs), \
@@ -208,25 +175,23 @@ class TestBranchTesting:
             from utils.create_and_train_model import createAndTrainModel
             createAndTrainModel()
 
-        # Верификация вызова MagicMock
         mock_gen.assert_called_once_with(
             features=3, n_samples=50000, test_ratio=0.2, noise_std=0.001
         )
 
-        cfg = json.loads((tmp_path / "br01" / "config.json").read_text())
-        assert cfg['activation'] == 'relu'                           # BR-03
-        assert cfg['seed'] == 42                                     # BR-01
-        assert_that(cfg['hidden_layers'], equal_to([16, 32]))        # BR-05
+        cfg = json.loads((tmp_path / "test1" / "config.json").read_text())
+        assert cfg['activation'] == 'relu'                           
+        assert cfg['seed'] == 52                                     
+        assert_that(cfg['hidden_layers'], equal_to([16, 32]))        
 
-        info = json.loads((tmp_path / "br01" / "learning_info.json").read_text())
-        assert info['optimizer'] == 'SGD'                            # BR-13
-        assert info['loss'] == 'MSELoss'                             # BR-12
+        info = json.loads((tmp_path / "test1" / "learning_info.json").read_text())
+        assert info['optimizer'] == 'SGD'                          
+        assert info['loss'] == 'MSELoss'                           
 
     def test_br02_sigmoid_adamw_mae_noseed(self, tmp_path):
-        """TC-BR-02: BR-02,04,05,08,10,11,14,15
-        sigmoid + AdamW + MAE + seed не задан"""
-        inputs = ["2", "8", "1", "2", "", "br02",
-                  "1", "2", "2", "3", "", ""]
+        """sigmoid + AdamW + MAE + seed не задан"""
+        inputs = ["2", "8", "1", "2", "", "test2",
+                  "1", "2", "2", "1", "", ""]
 
         with patch('builtins.input', side_effect=inputs), \
              patch('utils.create_and_train_model.load_settings',
@@ -236,18 +201,17 @@ class TestBranchTesting:
             from utils.create_and_train_model import createAndTrainModel
             createAndTrainModel()
 
-        cfg = json.loads((tmp_path / "br02" / "config.json").read_text())
-        assert cfg['activation'] == 'sigmoid'                        # BR-04
-        assert cfg['seed'] is None                                   # assertion 5: is None  (BR-02)
+        cfg = json.loads((tmp_path / "test2" / "config.json").read_text())
+        assert cfg['activation'] == 'sigmoid'                       
+        assert cfg['seed'] is None                                  
 
-        info = json.loads((tmp_path / "br02" / "learning_info.json").read_text())
-        assert_that(info['optimizer'], equal_to('AdamW'))            # BR-14
-        assert_that(info['loss'], equal_to('MAELoss'))               # BR-11
+        info = json.loads((tmp_path / "test2" / "learning_info.json").read_text())
+        assert_that(info['optimizer'], equal_to('AdamW'))            
+        assert_that(info['loss'], equal_to('MAELoss'))              
 
     def test_br03_no_training(self, tmp_path):
-        """TC-BR-03: BR-01,03,05,08,09
-        Отказ от обучения"""
-        inputs = ["2", "4", "1", "1", "10", "br03", "2"]
+        """Отказ от обучения"""
+        inputs = ["2", "4", "1", "1", "52", "test03", "2"]
 
         with patch('builtins.input', side_effect=inputs), \
              patch('utils.create_and_train_model.load_settings',
@@ -255,25 +219,24 @@ class TestBranchTesting:
             from utils.create_and_train_model import createAndTrainModel
             createAndTrainModel()
 
-        d = tmp_path / "br03"
+        d = tmp_path / "test03"
         assert d.exists()
         assert (d / "config.json").exists()
-        assert not (d / "learning_info.json").exists()               # BR-09: обучение не было
+        assert not (d / "learning_info.json").exists()             
 
     def test_br04_settings_missing(self, capsys):
-        """TC-BR-04: BR-07
-        settings.json отсутствует"""
-        inputs = ["1", "2", "1", "1", "", "br04"]
+        """settings.json отсутствует"""
+        inputs = ["1", "2", "1", "1", "", "test04", "2"]
 
         with patch('builtins.input', side_effect=inputs), \
              patch('utils.create_and_train_model.load_settings',
-                   return_value=None):                               # mock 2: return_value
+                   return_value=None):                              
             from utils.create_and_train_model import createAndTrainModel
             createAndTrainModel()
 
         assert 'Не удалось сохранить модель' in capsys.readouterr().out
 
-    # ── useModel ─────────────────────────────────────────────────
+    # ── useModel
 
     def test_br05_use_no_settings(self, capsys):
         """TC-BR-05: BR-16"""
@@ -336,11 +299,8 @@ class TestBranchTesting:
 # ================================================================
 
 class TestDataFlowTesting:
-    """Тесты TC-DF-01 .. TC-DF-04"""
-
     def test_df01_linear_full_cycle(self):
-        """TC-DF-01: DF-25..30
-        forward -> backward -> step -> zero_grad -> forward"""
+        """forward -> backward -> step -> zero_grad -> forward"""
         np.random.seed(0)
         layer = Linear(3, 2)
         model = Sequential(layer)
@@ -348,39 +308,32 @@ class TestDataFlowTesting:
         x = np.array([[1.0, 2.0, 3.0]])
         target = np.array([[0.5, -0.5]])
 
-        # forward  (DF-25: self.input = x,  DF-26: weights c-use)
         out = model(x)
-        np.testing.assert_array_equal(layer.input, x)       # assertion 6: array_equal
+        np.testing.assert_array_equal(layer.input, x)  
         assert_that(out.shape[1], equal_to(2))
 
-        # loss
         loss = MSELoss()(out, target)
         assert isinstance(loss.item(), float)
-        assert_that(loss.item(), greater_than(0.0))          # matcher 4: greater_than
+        assert_that(loss.item(), greater_than(0.0))        
 
-        # backward  (DF-27: weights in backward,  DF-29: grad_w defined)
         grad = loss.backward()
         model.backward(grad)
         old_w = layer.weights.copy()
-        assert not np.all(layer.grad_w == 0)                 # grad_w is non-zero
+        assert not np.all(layer.grad_w == 0)      
 
-        # step  (DF-28: weights updated,  DF-29: grad_w c-use in step)
         opt.step()
-        assert not np.array_equal(layer.weights, old_w)      # weights changed
+        assert not np.array_equal(layer.weights, old_w)    
 
-        # zero_grad  (DF-30: grad killed)
         opt.zero_grad()
         assert np.all(layer.grad_w == 0)
 
-        # second forward with updated weights  (DF-28 c-use)
         out2 = model(np.array([[4.0, 5.0, 6.0]]))
         assert out2.shape == (1, 2)
 
     def test_df02_full_flow_relu(self, tmp_path):
-        """TC-DF-02: DF-01..06, DF-08..24
-        Полный поток данных createAndTrainModel (relu, SGD, MSE, seed=42)"""
-        inputs = ["3", "16 32", "1", "1", "42", "df02",
-                  "1", "1", "1", "2", "", ""]
+        """Полный поток данных createAndTrainModel (relu, SGD, MSE, seed=52)"""
+        inputs = ["3", "16 32", "1", "1", "52", "test5",
+                  "1", "1", "1", "1", "", ""]
         mock_gen = MagicMock(return_value=_small_dataset(3))
 
         with patch('builtins.input', side_effect=inputs), \
@@ -390,31 +343,24 @@ class TestDataFlowTesting:
             from utils.create_and_train_model import createAndTrainModel
             createAndTrainModel()
 
-        # DF-02: input_size -> features в generate_dataset
-        mock_gen.assert_called_once_with(
-            features=3, n_samples=50000, test_ratio=0.2, noise_std=0.001
-        )
-
-        d = tmp_path / "df02"
+        d = tmp_path / "test5"
         cfg = json.loads((d / "config.json").read_text())
-        assert cfg['input_layer'] == 3                # DF-03: input_size -> config
-        assert cfg['hidden_layers'] == [16, 32]       # DF-05: hidden_layers -> config
-        assert cfg['activation'] == 'relu'            # DF-08: activation_name -> config
-        assert cfg['seed'] == 42                      # DF-11: seed -> config
+        assert cfg['input_layer'] == 3                
+        assert cfg['hidden_layers'] == [16, 32]       
+        assert cfg['activation'] == 'relu'           
+        assert cfg['seed'] == 52                     
 
-        # DF-21..24: path -> создание каталога, запись файлов
         assert (d / "config.json").exists()
         assert (d / "weights.npz").exists()
         assert (d / "learning_info.json").exists()
 
         info = json.loads((d / "learning_info.json").read_text())
-        assert info['optimizer'] == 'SGD'             # DF-20: optimizer -> learning_info
-        assert info['loss'] == 'MSELoss'              # DF-16/17: loss_fn c-use
-        assert isinstance(info['test'], float)        # DF-26: y_pred(test) -> loss
+        assert info['optimizer'] == 'SGD'            
+        assert info['loss'] == 'MSELoss'              
+        assert isinstance(info['test'], float)       
 
     def test_df03_sigmoid_branch(self, tmp_path):
-        """TC-DF-03: DF-07 (sigmoid p-use)"""
-        inputs = ["2", "4", "1", "2", "10", "df03",
+        inputs = ["2", "4", "1", "2", "10", "test6",
                   "1", "1", "1", "1", "", ""]
 
         with patch('builtins.input', side_effect=inputs), \
@@ -425,12 +371,11 @@ class TestDataFlowTesting:
             from utils.create_and_train_model import createAndTrainModel
             createAndTrainModel()
 
-        cfg = json.loads((tmp_path / "df03" / "config.json").read_text())
+        cfg = json.loads((tmp_path / "test6" / "config.json").read_text())
         assert_that(cfg['activation'], equal_to('sigmoid'))
-
+ 
     def test_df04_no_seed(self, tmp_path):
-        """TC-DF-04: DF-09 (p-use: seed is None), DF-11 (c-use: config)"""
-        inputs = ["2", "4", "1", "1", "", "df04",
+        inputs = ["2", "4", "1", "1", "", "test7",
                   "1", "1", "1", "1", "", ""]
 
         with patch('builtins.input', side_effect=inputs), \
@@ -441,5 +386,5 @@ class TestDataFlowTesting:
             from utils.create_and_train_model import createAndTrainModel
             createAndTrainModel()
 
-        cfg = json.loads((tmp_path / "df04" / "config.json").read_text())
-        assert cfg['seed'] is None                    # DF-09: seed is None -> True
+        cfg = json.loads((tmp_path / "test7" / "config.json").read_text())
+        assert cfg['seed'] is None              
