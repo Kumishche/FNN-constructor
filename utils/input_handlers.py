@@ -53,7 +53,9 @@ def prompt_int_list(prompt, min_length=1, max_length=None, exact_length=None, er
 
 def prompt_optional_int(prompt, error_message='Некорректный ввод, повторите: '):
     while True:
-        raw_value = input(prompt).strip()
+        raw_value = input(prompt)
+        if raw_value:
+            raw_value = raw_value.strip()
         if raw_value == '':
             return None
         try:
