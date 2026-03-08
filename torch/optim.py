@@ -2,7 +2,7 @@ import numpy as np
 
 
 class SGD:
-    def __init__(self, model, lr=0.01):
+    def __init__(self, model, lr=0.001):
         self.model = model
         self.lr = lr
 
@@ -43,14 +43,14 @@ class AdamW:
     def step(self):
         self.t += 1
 
-        for layer in self.model.layers:
-            if not hasattr(layer, "parameters"):
+        for i in range(len(self.model.layers)):
+            if not hasattr(self.model.layers[i], "parameters"):
                 continue
 
-            state = self._state[id(layer)]
+            state = self._state[id(self.model.layers[i])]
 
-            grad_w = layer.grad_w
-            grad_b = layer.grad_b
+            grad_w = self.model.layers[i].grad_w
+            grad_b = self.model.layers[i].grad_b
 
             state['m_w'] = self.beta1 * state['m_w'] + (1 - self.beta1) * grad_w
             state['v_w'] = self.beta2 * state['v_w'] + (1 - self.beta2) * (grad_w ** 2)
@@ -62,11 +62,11 @@ class AdamW:
             m_b_hat = state['m_b'] / (1 - self.beta1 ** self.t)
             v_b_hat = state['v_b'] / (1 - self.beta2 ** self.t)
 
-            layer.weights -= self.lr * (m_w_hat / (np.sqrt(v_w_hat) + self.epsilon) + self.weight_decay * layer.weights)
-            layer.bias -= self.lr * (m_b_hat / (np.sqrt(v_b_hat) + self.epsilon) + self.weight_decay * layer.bias)
+            self.model.layers[i].weights -= self.lr * (m_w_hat / (np.sqrt(v_w_hat) + self.epsilon) + self.weight_decay * self.model.layers[i].weights)
+            self.model.layers[i].bias -= self.lr * (m_b_hat / (np.sqrt(v_b_hat) + self.epsilon) + self.weight_decay * self.model.layers[i].bias)
 
     def zero_grad(self):
-        for layer in self.model.layers:
-            if hasattr(layer, "parameters"):
-                layer.grad_w = 0
-                layer.grad_b = 0
+        for i in range(len(self.model.layers)):
+            if hasattr(self.model.layers[i], "parameters"):
+                self.model.layers[i].grad_w = 0
+                self.model.layers[i].grad_b = 0   

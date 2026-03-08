@@ -28,7 +28,6 @@ def changeSettings():
             
 
 def load_settings():
-    """Загружает настройки из settings.json"""
     settings_path = os.path.join(os.path.dirname(os.path.dirname(__file__)), 'settings.json')
     try:
         with open(settings_path, 'r', encoding='utf-8') as f:
@@ -38,14 +37,12 @@ def load_settings():
         return None
 
 def _save_settings(settings):
-    """Сохраняет настройки в settings.json"""
     settings_path = os.path.join(os.path.dirname(os.path.dirname(__file__)), 'settings.json')
     try:
         with open(settings_path, 'w', encoding='utf-8') as f:
             json.dump(settings, f, indent=2, ensure_ascii=False)
         return True
     except Exception:
-        # print(f"Ошибка при сохранении настроек: {e}")
         return False
 
 def _changePath():

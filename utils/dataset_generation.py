@@ -8,11 +8,11 @@ def generate_dataset(
     noise_std=0.0,
     seed=52
 ):
+    np.random.seed(seed)
     X = np.random.uniform(-2, 2, size=(n_samples, features))
     y = 0
     
     for i in range(features):
-        # y += (features-i)*(X[:, i]**(i+1))
         sign = (-1) ** (i + 1)
         y += sign * (1 / (i + 1)) * (X[:, i] ** 2)
         y += np.sin((i + 1) * X[:, i]) / (i + 1)
